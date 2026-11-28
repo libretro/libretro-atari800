@@ -270,6 +270,23 @@ else ifeq ($(platform), libnx)
    PLATFORM_DEFINES += -fPIC
    STATIC_LINKING=1
 
+# Nintendo Switch 2 (libounce)
+else ifeq ($(platform), libounce)
+	include $(DEVKITPRO)/libounce/switch2_rules
+	TARGET := $(TARGET_NAME)_libretro_$(platform).elf
+	TARGET_NRO := $(TARGET:.elf=.nro)
+
+	PLATFORM_DEFINES += -D__SWITCH__ -DHAVE_LIBNX
+
+	CFLAGS += $(CPPFLAGS)
+	CXXFLAGS += $(CPPFLAGS)
+
+	fpic := -fPIC
+	SHARED := -shared -Wl,-version-script=link.T -Wl,-no-undefined
+	LDFLAGS += -Wl,-soname,$(TARGET_NRO)
+
+	LIBS += -lounce
+
 # ARM
 else ifneq (,$(findstring armv,$(platform)))
 	TARGET := $(TARGET_NAME)_libretro.so
@@ -588,6 +605,10 @@ include $(THEOS_MAKE_PATH)/library.mk
 else
 all: $(TARGET)
 
+ifeq ($(platform), libounce)
+all: $(TARGET_NRO)
+endif
+
 $(TARGET): $(HEADERS) $(OBJECTS)
 ifeq ($(STATIC_LINKING), 1)
 	$(AR) rcs $@ $(OBJECTS)
@@ -601,7 +622,7 @@ clean-objs:
 clean:
 	rm -f $(OBJECTS)
 	rm -f $(HEADERS)
-	rm -f $(TARGET)
+	rm -f $(TARGET) $(TARGET_NRO)
 
 .PHONY: $(TARGET) clean clean-objs
 endif
