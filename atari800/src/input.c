@@ -77,6 +77,9 @@ int INPUT_digital_5200_max = 220;
 int INPUT_cx85 = 0;
 
 int INPUT_mouse_mode = INPUT_MOUSE_OFF;
+#ifdef __LIBRETRO__
+int INPUT_mouse_abs_x = -1, INPUT_mouse_abs_y = -1;
+#endif
 int INPUT_mouse_port = 0;
 int INPUT_mouse_delta_x = 0;
 int INPUT_mouse_delta_y = 0;
@@ -707,6 +710,12 @@ void INPUT_Frame(void)
 		break;
 	case INPUT_MOUSE_PEN:
 	case INPUT_MOUSE_GUN:
+#ifdef __LIBRETRO__
+		if (INPUT_mouse_abs_x >= 0) {
+			mouse_x = INPUT_mouse_abs_x << MOUSE_SHIFT;
+			mouse_y = INPUT_mouse_abs_y << MOUSE_SHIFT;
+		}
+#endif
 		mouse_x += INPUT_mouse_delta_x * INPUT_mouse_speed;
 		if (mouse_x < 0)
 			mouse_x = 0;
