@@ -79,6 +79,12 @@ int skel_main(int argc, char **argv)
 {
 
 	/* initialise Atari800 core */
+#if defined(PS2)
+	/* The new POKEY engine (mzpokeysnd) filters every sample, more than
+	 * the PS2's EE keeps up with at 44.1 kHz: the original engine there
+	 * (#154: under 30 fps on PS2) */
+	POKEYSND_enable_new_pokey = FALSE;
+#endif
 	if (!Atari800_Initialise(&argc, argv)){
 		printf("Failed to initialise!\n");
 		return 3;
@@ -123,9 +129,18 @@ void retro_PaletteUpdate(void)
 
 	for (i = 0; i < 256; i++){
 
+#if defined(ABGR1555)
+		/* the frontend's 16-bit format here (PS2) is ABGR1555, as the
+		 * RGB565() macro in libretro-core.h has it: red in the low bits
+		 * (#154: wrong colours on PS2) */
+		palette[i] = ((Colours_table[i] & 0x000000f8) << 7) |
+					 ((Colours_table[i] & 0x0000f800) >> 6) |
+					 ((Colours_table[i] & 0x00f80000) >> 19);
+#else
 		palette[i] = ((Colours_table[i] & 0x00f80000) >> 8) |
 					 ((Colours_table[i] & 0x0000fc00) >> 5) | 
 	 	   			 ((Colours_table[i] & 0x000000f8) >> 3);
+#endif
 
 	}
 
