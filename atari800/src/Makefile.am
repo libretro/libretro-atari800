@@ -7,14 +7,14 @@ TARGET_BASE_NAME = atari800
 endif
 TARGET = $(TARGET_BASE_NAME)
 
-bin_PROGRAMS = 
+bin_PROGRAMS =
 noinst_PROGRAMS =
 
 man1dir = $(mandir)/man1
 
 SUFFIXES = .c .cpp .s .o .h .asm
 
-doc_DATA = 
+doc_DATA =
 
 atari800_CPPFLAGS =
 
@@ -58,6 +58,7 @@ atari800_SOURCES = \
 	platform.h \
 	pcjoy.h \
 	akey.h \
+	acidtest.c acidtest.h \
 	afile.c afile.h \
 	antic.c antic.h \
 	atari.c atari.h \
@@ -87,6 +88,10 @@ atari800_SOURCES = \
 	util.c util.h
 atari800_LDADD =
 
+if A8_USE_SDL2
+atari800_SOURCES += sdl/init.c sdl/init.h
+endif
+
 if A8_USE_SDL
 atari800_SOURCES += sdl/init.c sdl/init.h
 if CONFIGURE_HOST_WIN
@@ -100,6 +105,9 @@ atari800_SOURCES += \
 	pokeysnd.c pokeysnd.h \
 	mzpokeysnd.c mzpokeysnd.h \
 	remez.c remez.h
+endif
+if WITH_SOUND_SDL2
+atari800_SOURCES += sound.c sound.h sdl/sound.c
 endif
 if WITH_SOUND_SDL
 atari800_SOURCES += sound.c sound.h sdl/sound.c
@@ -115,9 +123,6 @@ atari800_SOURCES += sound.c dos/sound_dos.c dos/dos_sb.c dos/dos_sb.h
 endif
 if WITH_SOUND_OSS
 atari800_SOURCES += sound.c sound_oss.c
-endif
-if WITH_SOUND_WIN
-atari800_SOURCES += win32/sound.c
 endif
 if WITH_SOUND_LIBATARI800
 atari800_SOURCES += sound.c libatari800/sound.c libatari800/sound.h
@@ -177,23 +182,6 @@ if CONFIGURE_TARGET_RPI
 atari800_SOURCES += atari_rpi.c gles2/video.c sdl/main.c sdl/input.c sdl/input.h
 endif
 
-if CONFIGURE_TARGET_WINDX
-noinst_LIBRARIES = libwin32.a
-libwin32_a_SOURCES = \
-	win32/atari_win32.c win32/atari_win32.h \
-	win32/screen_win32.c win32/screen_win32.h \
-	win32/render_direct3d.c win32/render_direct3d.h \
-	win32/render_directdraw.c win32/render_directdraw.h \
-	win32/render_gdi.c win32/render_gdi.h \
-	win32/render_gdiplus.c win32/render_gdiplus.h \
-	win32/main.c win32/main.h win32/main_menu.h \
-	win32/keyboard.c win32/keyboard.h \
-	win32/joystick.c win32/joystick.h
-atari800_LDADD += libwin32.a win32/atari.ro
-# A special rule for win32 to not compile with -ansi -pedantic
-libwin32_a_CFLAGS = $(CFLAGS_NOANSI)
-endif
-
 if CONFIGURE_TARGET_X11
 atari800_SOURCES += atari_x11.c
 endif
@@ -203,6 +191,17 @@ atari800_SOURCES += javanvm/main.c javanvm/javanvm.h javanvm/video.c javanvm/vid
 endif
 
 if WITH_VIDEO_SDL
+atari800_SOURCES += \
+	videomode.c videomode.h \
+	sdl/main.c \
+	sdl/video.c sdl/video.h \
+	sdl/video_sw.c sdl/video_sw.h \
+	sdl/input.c sdl/input.h \
+	sdl/palette.c sdl/palette.h
+atari800_SOURCES += pbi_proto80.c pbi_proto80.h af80.c af80.h bit3.c bit3.h
+endif
+
+if WITH_VIDEO_SDL2
 atari800_SOURCES += \
 	videomode.c videomode.h \
 	sdl/main.c \
@@ -260,6 +259,16 @@ endif
 if WANT_PBI_MIO_OR_BB
 atari800_SOURCES += pbi_scsi.c pbi_scsi.h
 endif
+if WANT_NETSIO
+if CONFIGURE_HOST_WIN
+atari800_SOURCES += netsiowin.c netsio.h
+else
+atari800_SOURCES += netsio.c netsio.h
+endif
+endif
+if WANT_DOWNLOAD
+atari800_SOURCES += download.c download.h
+endif
 if WANT_PBI_XLD
 if WITH_SOUND
 atari800_SOURCES += pbi_xld.c pbi_xld.h
@@ -314,21 +323,22 @@ sdl/SDL_win32_main.o: sdl/SDL_win32_main.c
 ide.o: ide.c ide.h ide_internal.h
 	$(CC) -c -o $@ $(AM_CPPFLAGS) $(CFLAGS_NOANSI) $(DEFAULT_INCLUDES) $(CPPFLAGS) $(DEFS) -Wno-missing-declarations -Wno-missing-prototypes $<
 
-win32/atari.ro: win32/atari.rc
-	$(WINDRES) -o $@ --output-format coff --target pe-i386 --define WIN32 --define __MINGW32__ $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $< 
-
-# some special rules for some win32 source files which are actually C++
-win32/main.o: win32/main.c
-	$(CC) -x c++ -c -o $@ $(AM_CPPFLAGS) $(CFLAGS_NOANSI) $(DEFAULT_INCLUDES) $(CPPFLAGS) $(DEFS) -Wno-missing-declarations -Wno-missing-prototypes $<
-win32/render_gdiplus.o: win32/render_gdiplus.c
-	$(CC) -x c++ -c -o $@ $(AM_CPPFLAGS) $(CFLAGS_NOANSI) $(DEFAULT_INCLUDES) $(CPPFLAGS) $(DEFS) -Wno-missing-declarations -Wno-missing-prototypes $<
-win32/render_direct3d.o: win32/render_direct3d.c
-	$(CC) -x c++ -c -o $@ $(AM_CPPFLAGS) $(CFLAGS_NOANSI) $(DEFAULT_INCLUDES) $(CPPFLAGS) $(DEFS) -Wno-missing-declarations -Wno-missing-prototypes $<
-
-
-
 .asm.o:
 	$(CCAS) $(CCASFLAGS) -o $@ $<
+
+# run the Acid800 test suite against the expected results ("make check");
+# delete test/acid800.expected and run again to record a new baseline;
+# then play back test/playback.rec (a BASIC program printing the joystick,
+# moved and fired): playback exits with an error if the screen differs from
+# the recording's on any frame
+check-local: atari800$(EXEEXT)
+	SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./atari800$(EXEEXT) \
+	  -config /dev/null -xl-rev altirra -nosound -nobasic -turbo \
+	  -acid800 $(top_srcdir)/test/acid800.expected \
+	  $(top_srcdir)/test/acid800.atr
+	SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./atari800$(EXEEXT) \
+	  -config /dev/null -xl -xl-rev altirra -basic -basic-rev altirra \
+	  -nosound -turbo -playback $(top_srcdir)/test/playback.rec
 
 if CONFIGURE_HOST_JAVANVM
 $(TARGET_BASE_NAME).class: javanvm/$(TARGET_BASE_NAME).java | $(TARGET_BASE_NAME)_runtime.class
@@ -352,8 +362,7 @@ $(TARGET_BASE_NAME).jar: $(TARGET_BASE_NAME).class $(TARGET_BASE_NAME)$(RUNTIME)
 
 # Allow parallel execution in sub-make with '+'
 android:
-	+ $(NDK_BUILD) -C android
-	ant -f android/build.xml debug
+	cd android && ./gradlew assembleDebug
 .PHONY: android
 
 CLEANFILES = *.o *.a *.class .manifest $(TARGET) $(TARGET_BASE_NAME).jar $(TARGET_BASE_NAME)_runtime.java core *.bak *~
@@ -361,14 +370,15 @@ CLEANFILES += roms/*.o roms/*.bak roms/*~
 CLEANFILES += dos/*.o dos/*.bak dos/*~
 CLEANFILES += falcon/*.o falcon/*.bak falcon/*~
 CLEANFILES += sdl/*.o sdl/*.bak sdl/*~
-CLEANFILES += win32/*.o win32/*.ro win32/*.bak win32/*~
 CLEANFILES += javanvm/*.o javanvm/*.bak javanvm/*~
 CLEANFILES += atari_ntsc/*.o atari_ntsc/*.bak atari_ntsc/*~
-CLEANFILES += android/libs android/obj android/bin android/gen
 CLEANFILES += libatari800/*.o libatari800/*.bak libatari800/*~
 
-DISTCLEANFILES = Makefile configure config.log config.status config.h android/jni/Android.mk
+DISTCLEANFILES = Makefile configure config.log config.status config.h
 DISTCLEANFILES += autom4te.cache
+
+clean-local:
+	cd android && rm -rf build .gradle
 
 install-data-local:
 	$(mkinstalldirs) $(DESTDIR)$(man1dir)
@@ -385,18 +395,21 @@ doc: readme.html
 
 EXTRA_DIST = $(doc_DATA) atari800.man
 EXTRA_DIST += joycfg.c mkimg.c
-EXTRA_DIST += win32/atari.rc win32/atari1.ico
 EXTRA_DIST += vtxsmpls.inc
 EXTRA_DIST += javanvm/UnixRuntime.patch javanvm/atari800.java
 EXTRA_DIST += macosx
 EXTRA_DIST += wince
-EXTRA_DIST += win32/msc
 EXTRA_DIST += amiga
 EXTRA_DIST += \
 	android/AndroidManifest.xml \
-	android/build.xml \
-	android/project.properties \
-	android/jni/Android.mk.in \
+	android/CMakeLists.txt \
+	android/build.gradle.kts \
+	android/settings.gradle.kts \
+	android/gradle.properties \
+	android/gradlew \
+	android/gradlew.bat \
+	android/gradle/wrapper/gradle-wrapper.jar \
+	android/gradle/wrapper/gradle-wrapper.properties \
 	android/jni/Application.mk \
 	android/jni/keys.inc \
 	android/jni/androidinput.c android/jni/androidinput.h \

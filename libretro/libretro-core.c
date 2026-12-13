@@ -1,3 +1,4 @@
+#include <ctype.h>
 #include <stdarg.h>
 #include <string/stdstring.h>
 
@@ -46,6 +47,8 @@ int CROP_HEIGHT;
 int VIRTUAL_WIDTH;
 int retrow = 400;
 int retroh = 300;
+/* atari800_artifacting_type: TRUE for atari800's new NTSC artifacting */
+static int ntsc_artif_new = 0;
 
 #define ATARI_JOYPAD_BUTTONS 16
 #define ATARI_NUMBER_JOYSTICKS 4
@@ -630,6 +633,27 @@ static void apply_sysrom_version(int *slot, int version, int machine_idx)
         Atari800_InitialiseMachine();
 }
 
+/* TOSEC names say what a dump needs to boot, e.g. [BASIC] or [OSb]. */
+static int content_has_tag(const char *tag)
+{
+    const char *name = RPATH;
+    const char *p;
+    size_t n = strlen(tag);
+    size_t i;
+
+    for (p = RPATH; *p; p++)
+        if (*p == '/' || *p == '\\')
+            name = p + 1;
+    for (p = name; *p; p++)
+    {
+        for (i = 0; i < n && p[i] && tolower((unsigned char)p[i]) == tolower((unsigned char)tag[i]); i++)
+            ;
+        if (i == n)
+            return 1;
+    }
+    return 0;
+}
+
 static void update_variables(void)
 {
     struct retro_variable var;
@@ -792,6 +816,9 @@ static void update_variables(void)
 
     if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
     {
+        if (strcmp(var.value, "auto") == 0)
+            var.value = content_has_tag("[OSb]") ? "400/800 (OS B)" : "800XL (64K)";
+
         /* I moved "5200" comparison up to top because I'm lazy.  :P  Leave it here! */
         if (autorunCartridge == A5200_CART || (strcmp(var.value, "5200") == 0))
         {
@@ -905,6 +932,9 @@ static void update_variables(void)
 
     if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
     {
+        if (strcmp(var.value, "auto") == 0)
+            var.value = content_has_tag("(PAL)") ? "PAL" : "NTSC";
+
         if (strcmp(var.value, "NTSC") == 0)
         {
             CURRENT_TV = Atari800_TV_NTSC;   
@@ -1006,6 +1036,9 @@ static void update_variables(void)
 
     if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
     {
+        if (strcmp(var.value, "auto") == 0)
+            var.value = content_has_tag("[BASIC]") ? "enabled" : "disabled";
+
         if (strcmp(var.value, "enabled") == 0)
         {
             Atari800_disable_basic = FALSE;
@@ -1218,6 +1251,10 @@ static void update_variables(void)
 
     if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
     {
+        if (strcmp(var.value, "auto") == 0)
+            var.value = HandleExtension((char*)RPATH, "cas") || HandleExtension((char*)RPATH, "CAS")
+                ? "enabled" : "disabled";
+
         if (strcmp(var.value, "enabled") == 0)
         {
             CASSETTE_hold_start = 1;
@@ -1257,6 +1294,14 @@ static void update_variables(void)
 
     }
 
+    /* NTSC artifacting: atari800's old or new emulation of it. The new one
+       also draws what a game hides in hi-res colour 0 the way the hardware
+       does (Pac-Man's HIGH SCORE at boot shows only with the old one, #114). */
+    var.key = "atari800_artifacting_type";
+    var.value = NULL;
+    if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
+        ntsc_artif_new = strcmp(var.value, "new") == 0;
+
     /* Set artifacting type.  */
     var.key = "atari800_artifacting_mode";
     var.value = NULL;
@@ -1291,7 +1336,7 @@ static void update_variables(void)
         {
             if (Atari800_tv_mode == Atari800_TV_NTSC)
             {
-                ARTIFACT_Set(ARTIFACT_NTSC_OLD);
+                ARTIFACT_Set(ntsc_artif_new ? ARTIFACT_NTSC_NEW : ARTIFACT_NTSC_OLD);
                 ARTIFACT_SetTVMode(Atari800_TV_NTSC);
             }
             else if (Atari800_tv_mode == Atari800_TV_PAL)
@@ -1315,6 +1360,10 @@ static void update_variables(void)
             }
         }
 
+        /* Set here rather than through ARTIFACT_Set: the TV mode may not be
+           known yet on the first call, and a change of type alone has to
+           take effect too. ANTIC applies it only while artifacting is on. */
+        ANTIC_artif_new = ANTIC_artif_mode ? ntsc_artif_new : FALSE;
         ANTIC_UpdateArtifacting();
     }
 
@@ -1745,9 +1794,9 @@ void retro_get_system_info(struct retro_system_info* info)
     memset(info, 0, sizeof(*info));
     info->library_name = "Atari800";
 #ifdef GIT_VERSION
-    info->library_version = "7.0.0" GIT_VERSION;
+    info->library_version = "7.3.0" GIT_VERSION;
 #else
-    info->library_version = "7.0.0";
+    info->library_version = "7.3.0";
 #endif
     info->valid_extensions = "xfd|atr|dcm|cas|bin|a52|zip|atx|car|rom|com|xex|m3u";
     info->need_fullpath = true;
