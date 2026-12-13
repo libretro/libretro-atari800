@@ -83,4 +83,10 @@ extern int pauseg;
 
 void retro_message(const char* text, unsigned int frames, int alt);
 void retro_audio_cb(int16_t l, int16_t r);
+/* The RetroPad buttons that can press a 5200 keypad key (core options
+   atari800_5200_key_*): Y, X, Select, L, R, L2, R2, L3; the key each
+   presses (AKEY_5200_*, or AKEY_NONE) */
+#define A5200_KEYPAD_BUTTONS 8
+extern int a5200_btn_key[A5200_KEYPAD_BUTTONS];
+
 #endif

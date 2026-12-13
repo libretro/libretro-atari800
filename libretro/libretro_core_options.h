@@ -653,6 +653,134 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "none"
    },
    {
+      "atari800_5200_key_y",
+      "5200 Keypad: Y Button",
+      NULL,
+      "The 5200 controller key the RetroPad's Y button presses, with the Atari 5200 Joystick device. The keypad's other keys are on the keyboard (0-9, # or =, * or keypad *) and the virtual keyboard.",
+      NULL,
+      "input",
+      {
+         { "0", "0" }, { "1", "1" }, { "2", "2" }, { "3", "3" }, { "4", "4" },
+         { "5", "5" }, { "6", "6" }, { "7", "7" }, { "8", "8" }, { "9", "9" },
+         { "asterisk", "*" }, { "hash", "#" }, { "pause", "Pause" }, { "reset", "Reset" },
+         { "none", "None" },
+         { NULL, NULL },
+      },
+      "hash"
+   },
+   {
+      "atari800_5200_key_x",
+      "5200 Keypad: X Button",
+      NULL,
+      "The 5200 controller key the RetroPad's X button presses, with the Atari 5200 Joystick device. The keypad's other keys are on the keyboard (0-9, # or =, * or keypad *) and the virtual keyboard.",
+      NULL,
+      "input",
+      {
+         { "0", "0" }, { "1", "1" }, { "2", "2" }, { "3", "3" }, { "4", "4" },
+         { "5", "5" }, { "6", "6" }, { "7", "7" }, { "8", "8" }, { "9", "9" },
+         { "asterisk", "*" }, { "hash", "#" }, { "pause", "Pause" }, { "reset", "Reset" },
+         { "none", "None" },
+         { NULL, NULL },
+      },
+      "asterisk"
+   },
+   {
+      "atari800_5200_key_select",
+      "5200 Keypad: Select Button",
+      NULL,
+      "The 5200 controller key the RetroPad's Select button presses, with the Atari 5200 Joystick device. The keypad's other keys are on the keyboard (0-9, # or =, * or keypad *) and the virtual keyboard.",
+      NULL,
+      "input",
+      {
+         { "0", "0" }, { "1", "1" }, { "2", "2" }, { "3", "3" }, { "4", "4" },
+         { "5", "5" }, { "6", "6" }, { "7", "7" }, { "8", "8" }, { "9", "9" },
+         { "asterisk", "*" }, { "hash", "#" }, { "pause", "Pause" }, { "reset", "Reset" },
+         { "none", "None" },
+         { NULL, NULL },
+      },
+      "pause"
+   },
+   {
+      "atari800_5200_key_l",
+      "5200 Keypad: L Button",
+      NULL,
+      "The 5200 controller key the RetroPad's L button presses, with the Atari 5200 Joystick device. The keypad's other keys are on the keyboard (0-9, # or =, * or keypad *) and the virtual keyboard.",
+      NULL,
+      "input",
+      {
+         { "0", "0" }, { "1", "1" }, { "2", "2" }, { "3", "3" }, { "4", "4" },
+         { "5", "5" }, { "6", "6" }, { "7", "7" }, { "8", "8" }, { "9", "9" },
+         { "asterisk", "*" }, { "hash", "#" }, { "pause", "Pause" }, { "reset", "Reset" },
+         { "none", "None" },
+         { NULL, NULL },
+      },
+      "0"
+   },
+   {
+      "atari800_5200_key_r",
+      "5200 Keypad: R Button",
+      NULL,
+      "The 5200 controller key the RetroPad's R button presses, with the Atari 5200 Joystick device. The keypad's other keys are on the keyboard (0-9, # or =, * or keypad *) and the virtual keyboard.",
+      NULL,
+      "input",
+      {
+         { "0", "0" }, { "1", "1" }, { "2", "2" }, { "3", "3" }, { "4", "4" },
+         { "5", "5" }, { "6", "6" }, { "7", "7" }, { "8", "8" }, { "9", "9" },
+         { "asterisk", "*" }, { "hash", "#" }, { "pause", "Pause" }, { "reset", "Reset" },
+         { "none", "None" },
+         { NULL, NULL },
+      },
+      "1"
+   },
+   {
+      "atari800_5200_key_l2",
+      "5200 Keypad: L2 Button",
+      NULL,
+      "The 5200 controller key the RetroPad's L2 button presses, with the Atari 5200 Joystick device. The keypad's other keys are on the keyboard (0-9, # or =, * or keypad *) and the virtual keyboard.",
+      NULL,
+      "input",
+      {
+         { "0", "0" }, { "1", "1" }, { "2", "2" }, { "3", "3" }, { "4", "4" },
+         { "5", "5" }, { "6", "6" }, { "7", "7" }, { "8", "8" }, { "9", "9" },
+         { "asterisk", "*" }, { "hash", "#" }, { "pause", "Pause" }, { "reset", "Reset" },
+         { "none", "None" },
+         { NULL, NULL },
+      },
+      "2"
+   },
+   {
+      "atari800_5200_key_r2",
+      "5200 Keypad: R2 Button",
+      NULL,
+      "The 5200 controller key the RetroPad's R2 button presses, with the Atari 5200 Joystick device. The keypad's other keys are on the keyboard (0-9, # or =, * or keypad *) and the virtual keyboard.",
+      NULL,
+      "input",
+      {
+         { "0", "0" }, { "1", "1" }, { "2", "2" }, { "3", "3" }, { "4", "4" },
+         { "5", "5" }, { "6", "6" }, { "7", "7" }, { "8", "8" }, { "9", "9" },
+         { "asterisk", "*" }, { "hash", "#" }, { "pause", "Pause" }, { "reset", "Reset" },
+         { "none", "None" },
+         { NULL, NULL },
+      },
+      "3"
+   },
+   {
+      "atari800_5200_key_l3",
+      "5200 Keypad: L3 Button",
+      NULL,
+      "The 5200 controller key the RetroPad's L3 button presses, with the Atari 5200 Joystick device. The keypad's other keys are on the keyboard (0-9, # or =, * or keypad *) and the virtual keyboard.",
+      NULL,
+      "input",
+      {
+         { "0", "0" }, { "1", "1" }, { "2", "2" }, { "3", "3" }, { "4", "4" },
+         { "5", "5" }, { "6", "6" }, { "7", "7" }, { "8", "8" }, { "9", "9" },
+         { "asterisk", "*" }, { "hash", "#" }, { "pause", "Pause" }, { "reset", "Reset" },
+         { "none", "None" },
+         { NULL, NULL },
+      },
+      "7"
+   },
+   {
       "atari800_opt2",
       "Controller Hacks",
       NULL,
