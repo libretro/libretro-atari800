@@ -319,14 +319,18 @@ int PLATFORM_Keyboard(void)
 				/* But testing seems to show otherwise.  Maybe OR the values and then return the result */
 				else if (atari_devices[i] == RETRO_DEVICE_ATARI_5200_JOYSTICK)
 				{
-					if (mbt[i][RETRO_DEVICE_ID_JOYPAD_Y])		return AKEY_5200_HASH ^ shiftctrl;
-					if (mbt[i][RETRO_DEVICE_ID_JOYPAD_X])		return AKEY_5200_ASTERISK ^ shiftctrl;
-					if (mbt[i][RETRO_DEVICE_ID_JOYPAD_SELECT]) return AKEY_5200_PAUSE ^ shiftctrl;
-					if (mbt[i][RETRO_DEVICE_ID_JOYPAD_L])		return AKEY_5200_0 ^ shiftctrl;
-					if (mbt[i][RETRO_DEVICE_ID_JOYPAD_R])		return AKEY_5200_1 ^ shiftctrl;
-					if (mbt[i][RETRO_DEVICE_ID_JOYPAD_L2])		return AKEY_5200_2 ^ shiftctrl;
-					if (mbt[i][RETRO_DEVICE_ID_JOYPAD_R2])		return AKEY_5200_3 ^ shiftctrl;
-					if (mbt[i][RETRO_DEVICE_ID_JOYPAD_L3])		return AKEY_5200_7 ^ shiftctrl;
+					/* The keypad keys the core options put on these
+					 * buttons (atari800_5200_key_*), #100 */
+					static const unsigned btn[A5200_KEYPAD_BUTTONS] = {
+						RETRO_DEVICE_ID_JOYPAD_Y, RETRO_DEVICE_ID_JOYPAD_X,
+						RETRO_DEVICE_ID_JOYPAD_SELECT, RETRO_DEVICE_ID_JOYPAD_L,
+						RETRO_DEVICE_ID_JOYPAD_R, RETRO_DEVICE_ID_JOYPAD_L2,
+						RETRO_DEVICE_ID_JOYPAD_R2, RETRO_DEVICE_ID_JOYPAD_L3
+					};
+					int b;
+					for (b = 0; b < A5200_KEYPAD_BUTTONS; b++)
+						if (mbt[i][btn[b]] && a5200_btn_key[b] != AKEY_NONE)
+							return a5200_btn_key[b] ^ shiftctrl;
 				}
 			}
 

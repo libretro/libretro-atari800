@@ -13,6 +13,7 @@
 #include "retro_vfs.h"
 static dc_storage* dc;
 
+#include "akey.h"
 #include "antic.h"
 #include "atari.h"
 #include "afile.h"
@@ -100,6 +101,49 @@ static const struct retro_input_descriptor descriptors_a5200[] =
    { 0, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_L3, "Numpad 7" },
    { 0, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_R3, "Virtual Keyboard" },
 };
+
+/* The 5200 keypad keys the RetroPad's Y, X, Select, L, R, L2, R2 and L3
+   press (core options atari800_5200_key_*), and their descriptor labels */
+static const unsigned a5200_btn_id[A5200_KEYPAD_BUTTONS] = {
+   RETRO_DEVICE_ID_JOYPAD_Y, RETRO_DEVICE_ID_JOYPAD_X, RETRO_DEVICE_ID_JOYPAD_SELECT,
+   RETRO_DEVICE_ID_JOYPAD_L, RETRO_DEVICE_ID_JOYPAD_R, RETRO_DEVICE_ID_JOYPAD_L2,
+   RETRO_DEVICE_ID_JOYPAD_R2, RETRO_DEVICE_ID_JOYPAD_L3
+};
+static const char *const a5200_btn_opt[A5200_KEYPAD_BUTTONS] = {
+   "atari800_5200_key_y", "atari800_5200_key_x", "atari800_5200_key_select",
+   "atari800_5200_key_l", "atari800_5200_key_r", "atari800_5200_key_l2",
+   "atari800_5200_key_r2", "atari800_5200_key_l3"
+};
+int a5200_btn_key[A5200_KEYPAD_BUTTONS] = {
+   AKEY_5200_HASH, AKEY_5200_ASTERISK, AKEY_5200_PAUSE,
+   AKEY_5200_0, AKEY_5200_1, AKEY_5200_2, AKEY_5200_3, AKEY_5200_7
+};
+static const char *a5200_btn_label[A5200_KEYPAD_BUTTONS] = {
+   "Numpad #", "Numpad *", "Pause", "Numpad 0", "Numpad 1", "Numpad 2", "Numpad 3", "Numpad 7"
+};
+
+static void a5200_key_from_option(unsigned b, const char *v)
+{
+   static const struct { const char *value; int akey; const char *label; } keys[] = {
+      { "0", AKEY_5200_0, "Numpad 0" }, { "1", AKEY_5200_1, "Numpad 1" },
+      { "2", AKEY_5200_2, "Numpad 2" }, { "3", AKEY_5200_3, "Numpad 3" },
+      { "4", AKEY_5200_4, "Numpad 4" }, { "5", AKEY_5200_5, "Numpad 5" },
+      { "6", AKEY_5200_6, "Numpad 6" }, { "7", AKEY_5200_7, "Numpad 7" },
+      { "8", AKEY_5200_8, "Numpad 8" }, { "9", AKEY_5200_9, "Numpad 9" },
+      { "asterisk", AKEY_5200_ASTERISK, "Numpad *" }, { "hash", AKEY_5200_HASH, "Numpad #" },
+      { "pause", AKEY_5200_PAUSE, "Pause" }, { "reset", AKEY_5200_RESET, "Reset" },
+      { "none", AKEY_NONE, "(none)" }
+   };
+   unsigned i;
+
+   for (i = 0; i < sizeof(keys) / sizeof(keys[0]); i++)
+      if (strcmp(v, keys[i].value) == 0)
+      {
+         a5200_btn_key[b]   = keys[i].akey;
+         a5200_btn_label[b] = keys[i].label;
+         return;
+      }
+}
 
 /* Dynamic inputdescripter */
 static struct retro_input_descriptor inputDescriptors_dyna[(ATARI_JOYPAD_BUTTONS * ATARI_NUMBER_JOYSTICKS) + 1];
@@ -210,6 +254,13 @@ static void update_input_descriptors(void)
         {
             inputDescriptors_dyna[n]      = src[i];
             inputDescriptors_dyna[n].port = port;
+            if (src == descriptors_a5200)
+            {
+                unsigned b;
+                for (b = 0; b < A5200_KEYPAD_BUTTONS; b++)
+                    if (src[i].id == a5200_btn_id[b])
+                        inputDescriptors_dyna[n].description = a5200_btn_label[b];
+            }
         }
     }
 
@@ -656,7 +707,19 @@ static int content_has_tag(const char *tag)
 
 static void update_variables(void)
 {
+    unsigned kb;
     struct retro_variable var;
+
+    /* 5200 keypad keys on the RetroPad (#100) */
+    for (kb = 0; kb < A5200_KEYPAD_BUTTONS; kb++)
+    {
+        var.key = a5200_btn_opt[kb];
+        var.value = NULL;
+        if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
+            a5200_key_from_option(kb, var.value);
+    }
+    if (retrojoy_init)
+        update_input_descriptors();
 
     /* Stereo POKEY user option. Stock Atari 800/XL/XE has a single POKEY chip,
        so default is mono -- most authentic and most compatible (Bounty Bob,
