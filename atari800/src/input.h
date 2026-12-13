@@ -68,6 +68,12 @@ extern int INPUT_mouse_buttons;		/* buttons pressed (b0: left, b1: right, b2: mi
 extern int INPUT_mouse_speed;			/* how fast the mouse pointer moves */
 extern int INPUT_mouse_pot_min;		/* min. value of POKEY's POT register */
 extern int INPUT_mouse_pot_max;		/* max. value of POKEY's POT register */
+#ifdef __LIBRETRO__
+/* Light pen/gun position given absolutely by the frontend (its light gun or
+   pointer), in mouse_x/mouse_y units: 0-167 and 0-119; -1: none, the mouse's
+   relative movement is used */
+extern int INPUT_mouse_abs_x, INPUT_mouse_abs_y;
+#endif
 extern int INPUT_mouse_pen_ofs_h;		/* light pen/gun horizontal offset (for calibration) */
 extern int INPUT_mouse_pen_ofs_v;		/* light pen/gun vertical offset (for calibration) */
 extern int INPUT_mouse_joy_inertia;	/* how long the mouse pointer can move (time in Atari frames)

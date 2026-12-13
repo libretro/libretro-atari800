@@ -57,6 +57,7 @@ static int ntsc_artif_new = 0;
 #define RETRO_DEVICE_ATARI_KEYBOARD RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_KEYBOARD, 0)
 #define RETRO_DEVICE_ATARI_JOYSTICK RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_JOYPAD, 1)
 #define RETRO_DEVICE_ATARI_5200_JOYSTICK RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_JOYPAD, 2)
+#define RETRO_DEVICE_ATARI_LIGHTGUN RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_LIGHTGUN, 0)
 
 /* One port's worth of descriptors; the port field is filled in by
    update_input_descriptors(). RETRO_DEVICE_ID_JOYPAD_R and _R3 are left
@@ -635,28 +636,32 @@ void retro_set_environment(retro_environment_t cb)
       { "ATARI Joystick", RETRO_DEVICE_ATARI_JOYSTICK },
       { "ATARI 5200 Joystick", RETRO_DEVICE_ATARI_5200_JOYSTICK },
       { "ATARI Keyboard", RETRO_DEVICE_ATARI_KEYBOARD },
+      { "ATARI Light Gun (XG-1)", RETRO_DEVICE_ATARI_LIGHTGUN },
     };
     static const struct retro_controller_description p2_controllers[] = {
       { "ATARI Joystick", RETRO_DEVICE_ATARI_JOYSTICK },
       { "ATARI 5200 Joystick", RETRO_DEVICE_ATARI_5200_JOYSTICK },
       { "ATARI Keyboard", RETRO_DEVICE_ATARI_KEYBOARD },
+      { "ATARI Light Gun (XG-1)", RETRO_DEVICE_ATARI_LIGHTGUN },
     };
     static const struct retro_controller_description p3_controllers[] = {
       { "ATARI Joystick", RETRO_DEVICE_ATARI_JOYSTICK },
       { "ATARI 5200 Joystick", RETRO_DEVICE_ATARI_5200_JOYSTICK },
       { "ATARI Keyboard", RETRO_DEVICE_ATARI_KEYBOARD },
+      { "ATARI Light Gun (XG-1)", RETRO_DEVICE_ATARI_LIGHTGUN },
     };
     static const struct retro_controller_description p4_controllers[] = {
       { "ATARI Joystick", RETRO_DEVICE_ATARI_JOYSTICK },
       { "ATARI 5200 Joystick", RETRO_DEVICE_ATARI_5200_JOYSTICK },
       { "ATARI Keyboard", RETRO_DEVICE_ATARI_KEYBOARD },
+      { "ATARI Light Gun (XG-1)", RETRO_DEVICE_ATARI_LIGHTGUN },
     };
 
     static const struct retro_controller_info ports[] = {
-      { p1_controllers, 3  }, // port 1
-      { p2_controllers, 3  }, // port 2
-      { p3_controllers, 3  }, // port 3
-      { p4_controllers, 3  }, // port 4
+      { p1_controllers, 4  }, // port 1
+      { p2_controllers, 4  }, // port 2
+      { p3_controllers, 4  }, // port 3
+      { p4_controllers, 4  }, // port 4
       { NULL, 0 }
     };
 

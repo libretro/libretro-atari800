@@ -35,10 +35,16 @@
 #include "pokeysnd.h"
 #include "sound.h"
 #include "screen.h"
+#include "antic.h"
+
 #include "colours.h"
 #include "ui.h"
 #include "libretro-core.h"
 #include "libretro.h"
+
+/* the frontend's input callback (core-mapper.c); without this C would
+ * take it for a function and call the pointer's address */
+extern retro_input_state_t input_state_cb;
 #include "retroscreen.h"
 
 #define RETRO_DEVICE_ATARI_KEYBOARD RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_KEYBOARD, 0)
@@ -983,6 +989,62 @@ static void get_platform_TRIG(unsigned char *t0, unsigned char *t1, unsigned cha
 
 }
 
+/* Light gun (XG-1) on a port set to "ATARI Light Gun" (#82): the frontend's
+ * light gun or pointer, in the frame the frontend shows, is given to
+ * input.c's gun mode as an absolute position (INPUT_mouse_abs_x/y), so
+ * ANTIC latches it into PENH/PENV, and its trigger as the mouse button,
+ * which input.c puts on the joystick's Up line. */
+#define RETRO_DEVICE_ATARI_LIGHTGUN RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_LIGHTGUN, 0)
+extern int retrow, retroh;
+
+static void lightgun_update(void)
+{
+	int port, px, py, sx, sy, cw, ch;
+	int16_t x, y;
+
+	for (port = 0; port < 4; port++)
+		if (atari_devices[port] == RETRO_DEVICE_ATARI_LIGHTGUN)
+			break;
+	if (port == 4) {
+		if (INPUT_mouse_mode == INPUT_MOUSE_GUN) {
+			INPUT_mouse_mode = INPUT_MOUSE_OFF;
+			INPUT_mouse_abs_x = INPUT_mouse_abs_y = -1;
+		}
+		return;
+	}
+	INPUT_mouse_mode = INPUT_MOUSE_GUN;
+	INPUT_mouse_port = port;
+	INPUT_mouse_delta_x = INPUT_mouse_delta_y = 0;
+	x = input_state_cb(port, RETRO_DEVICE_LIGHTGUN, 0, RETRO_DEVICE_ID_LIGHTGUN_SCREEN_X);
+	y = input_state_cb(port, RETRO_DEVICE_LIGHTGUN, 0, RETRO_DEVICE_ID_LIGHTGUN_SCREEN_Y);
+	if (!input_state_cb(port, RETRO_DEVICE_LIGHTGUN, 0, RETRO_DEVICE_ID_LIGHTGUN_IS_OFFSCREEN)) {
+		/* frame pixel, then the column and line of the 384x240 ANTIC frame
+		 * it shows (centred crop or letterbox, as the blit does) */
+		px = ((int)x + 0x7fff) * retrow / 0xfffe;
+		py = ((int)y + 0x7fff) * retroh / 0xfffe;
+		cw = retrow < Screen_WIDTH ? retrow : Screen_WIDTH;
+		ch = retroh < Screen_HEIGHT ? retroh : Screen_HEIGHT;
+		sx = px - (retrow - cw) / 2 + (Screen_WIDTH - cw) / 2;
+		sy = py - (retroh - ch) / 2 + (Screen_HEIGHT - ch) / 2;
+		/* input.c's units: column 24 + 2 * x, line 2 * y */
+		sx = (sx - 24) / 2;
+		sy = sy / 2;
+		if (sx < 0) sx = 0; else if (sx > 167) sx = 167;
+		if (sy < 0) sy = 0; else if (sy > 119) sy = 119;
+		INPUT_mouse_abs_x = sx;
+		INPUT_mouse_abs_y = sy;
+	}
+	INPUT_mouse_buttons = input_state_cb(port, RETRO_DEVICE_LIGHTGUN, 0, RETRO_DEVICE_ID_LIGHTGUN_TRIGGER) ? 1 : 0;
+}
+
+static UBYTE lightgun_nibble(int port, UBYTE nibble)
+{
+	/* the gun's port is input.c's: nothing pressed from here */
+	if (port >= 0 && port <= 3 && atari_devices[port] == RETRO_DEVICE_ATARI_LIGHTGUN)
+		return 0x0f;
+	return nibble;
+}
+
 int PLATFORM_PORT(int num)
 {
 	if (SHOWKEY == 1 )
@@ -990,15 +1052,16 @@ int PLATFORM_PORT(int num)
 
 	if (num == 0) {
 		UBYTE a, b, c, d;
+		lightgun_update();
 		get_platform_PORT(&a, &b, &c, &d);
 
-		return (b << 4) | (a & 0x0f);
+		return (lightgun_nibble(1, b & 0x0f) << 4) | lightgun_nibble(0, a & 0x0f);
 	}
 	if (num == 1) {
 		UBYTE a, b, c, d;
 		get_platform_PORT(&a, &b, &c, &d);
 
-		return (d << 4) | (c & 0x0f);
+		return (lightgun_nibble(3, d & 0x0f) << 4) | lightgun_nibble(2, c & 0x0f);
 	}
 
 	return 0xff;
@@ -1012,6 +1075,10 @@ int PLATFORM_TRIG(int num)
 		return 0x01;
 
 	get_platform_TRIG(&a, &b, &c, &d);
+
+	/* the light gun's trigger is the Up line, not the fire button */
+	if (num >= 0 && num <= 3 && atari_devices[num] == RETRO_DEVICE_ATARI_LIGHTGUN)
+		return 0x01;
 
 	switch (num) {
 	case 0:
