@@ -32,6 +32,9 @@
 #include "platform.h"
 #include "pokeysnd.h"
 #include "util.h"
+#ifdef AUDIO_RECORDING
+#include "file_export.h"
+#endif
 
 #define DEBUG 0 || __MINT__
 
@@ -352,6 +355,15 @@ void Sound_Callback(UBYTE *buffer, unsigned int size)
 	FillBuffer(buffer, size);
 	last_audio_write_time = Util_time();
 }
+
+unsigned int Sound_GetBufferedBytes(void)
+{
+	unsigned int fill;
+	PLATFORM_SoundLock();
+	fill = sync_write_pos - sync_read_pos;
+	PLATFORM_SoundUnlock();
+	return fill;
+}
 #else /* !SOUND_CALLBACK */
 /* Write audio to output device. */
 static void WriteOut(void)
@@ -398,6 +410,12 @@ static void UpdateSyncBuffer(void)
 	}
 
 	if (Atari800_turbo && sync_est_fill > sync_max_fill) {
+#ifdef AUDIO_RECORDING
+		/* When recording, still produce the samples: they are written to
+		   the file as they are made. Only the sound output skips them. */
+		if (File_Export_IsRecording())
+			POKEYSND_UpdateProcessBuffer();
+#endif
 		PLATFORM_SoundUnlock();
 		return;
 	}
