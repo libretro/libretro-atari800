@@ -152,6 +152,7 @@ extern unsigned atari_devices[ 4 ];
 
 extern int UI_is_active;
 extern int CURRENT_TV;
+extern int POKEYSND_stereo_enabled;
 
 void retro_sound_update(void)
 {
@@ -185,13 +186,26 @@ void retro_sound_update(void)
 
    {
       const int16_t *p = (const int16_t *)SNDBUF;
-      if (channels >= 2)
+      if (channels >= 2 && POKEYSND_stereo_enabled)
       {
          /* Already interleaved L/R from POKEY stereo. */
          for (x = 0; x < frames; x++)
          {
             out[x * 2]     = p[x * 2];
             out[x * 2 + 1] = p[x * 2 + 1];
+         }
+      }
+      else if (channels >= 2)
+      {
+         /* Stereo POKEY off: the output is still opened with two channels
+          * (PLATFORM_SoundSetup), so the engine runs two chips, but only the
+          * first one is ever written to and the right channel stays silent.
+          * The one POKEY's channel goes to both sides. */
+         for (x = 0; x < frames; x++)
+         {
+            int16_t s      = p[x * 2];
+            out[x * 2]     = s;
+            out[x * 2 + 1] = s;
          }
       }
       else
