@@ -151,7 +151,8 @@ static struct retro_input_descriptor inputDescriptors_dyna[(ATARI_JOYPAD_BUTTONS
 
 unsigned atari_devices[4];
 
-#define A800_SAVE_STATE_SIZE 1300000
+/* Upper bound for retro_serialize_size(). The largest machine is a 400/800 with 4 MB of Axlon RAM, at about 4.4 MB of state. */
+#define A800_SAVE_STATE_SIZE (5 * 1024 * 1024)
 
 // libretro-Atari800 core options variables
 int keyboard_type = 0;
