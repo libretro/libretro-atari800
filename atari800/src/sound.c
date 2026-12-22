@@ -483,6 +483,11 @@ static void UpdateSyncBuffer(void)
 
 void Sound_Update(void)
 {
+#ifdef __LIBRETRO__
+	/* retro_sound_update() takes the samples straight from POKEYSND: a FIFO
+	 * here would be audio state that save states do not roll back. */
+	return;
+#endif
 	if (!Sound_enabled || paused)
 		return;
 	UpdateSyncBuffer();

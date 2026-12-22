@@ -2405,3 +2405,104 @@ static void Update_consol_sound_mz( int set )
 }
 #endif
 
+#ifdef __LIBRETRO__
+#include <string.h>
+#include "statesav.h"
+
+#define QUEUE_LEN 1322
+
+/* Every plain int of PokeyState that changes while running. The readout_*
+ * and event_* function pointers are derived from these, so they are not
+ * stored: they are selected again after loading. */
+#define POKEY_INT_FIELDS(X) \
+	X(curtick) X(poly4pos) X(poly5pos) X(poly17pos) X(poly9pos) \
+	X(mdivk) X(selpoly9) X(c0_hf) X(c1_f0) X(c2_hf) X(c3_f2) X(skctl) \
+	X(forcero) X(speaker) \
+	X(c0divpos) X(c0divstart) X(c0divstart_p) X(c0diva) \
+	X(c0t1) X(c0t2) X(c0t3) X(c0sw1) X(c0sw2) X(c0sw3) X(c0sw4) X(c0vo) \
+	X(c0stop) X(vol0) X(outvol_0) \
+	X(c1divpos) X(c1divstart) X(c1diva) \
+	X(c1t1) X(c1t2) X(c1t3) X(c1sw1) X(c1sw2) X(c1sw3) X(c1sw4) X(c1vo) \
+	X(c1stop) X(vol1) X(outvol_1) \
+	X(c2divpos) X(c2divstart) X(c2divstart_p) X(c2diva) \
+	X(c2t1) X(c2t2) X(c2sw1) X(c2sw2) X(c2sw3) X(c2vo) \
+	X(c2stop) X(vol2) X(outvol_2) \
+	X(c3divpos) X(c3divstart) X(c3diva) \
+	X(c3t1) X(c3t2) X(c3sw1) X(c3sw2) X(c3sw3) X(c3vo) \
+	X(c3stop) X(vol3) X(outvol_3)
+
+void Retro_MZPOKEYSND_StateSave(void)
+{
+	int chip, n;
+	ULONG dither = (ULONG)dither_state; /* only the low 31 bits matter */
+
+	Retro_SaveUBYTE((const UBYTE *)&samp_pos, sizeof(samp_pos));
+	Retro_SaveUBYTE((const UBYTE *)&dither, sizeof(dither));
+
+	for (chip = 0; chip < NPOKEYS; chip++) {
+		PokeyState *ps = pokey_states + chip;
+		int times[QUEUE_LEN];
+		qev_t values[QUEUE_LEN];
+		int i, count = 0;
+
+#define SAVE(f) Retro_SaveINT(&ps->f, 1);
+		POKEY_INT_FIELDS(SAVE)
+#undef SAVE
+		Retro_SaveUBYTE((const UBYTE *)&ps->ovola, sizeof(qev_t));
+		Retro_SaveUBYTE((const UBYTE *)&ps->outvol_all, sizeof(qev_t));
+
+		/* Only the live part of the filter's change queue, zero padded, so
+		 * that leftovers from discarded frames do not reach the state. */
+		memset(times, 0, sizeof(times));
+		memset(values, 0, sizeof(values));
+		for (i = ps->qebeg; i != ps->qeend; i = (i + 1) % filter_size, count++) {
+			times[count] = ps->qet[i];
+			values[count] = ps->qev[i];
+		}
+		n = count;
+		Retro_SaveINT(&n, 1);
+		Retro_SaveINT(times, QUEUE_LEN);
+		Retro_SaveUBYTE((const UBYTE *)values, sizeof(values));
+	}
+}
+
+void Retro_MZPOKEYSND_StateRead(void)
+{
+	int chip, n;
+	ULONG dither;
+
+	Retro_ReadUBYTE((UBYTE *)&samp_pos, sizeof(samp_pos));
+	Retro_ReadUBYTE((UBYTE *)&dither, sizeof(dither));
+	dither_state = dither;
+
+	for (chip = 0; chip < NPOKEYS; chip++) {
+		PokeyState *ps = pokey_states + chip;
+		int times[QUEUE_LEN];
+		qev_t values[QUEUE_LEN];
+		int i;
+
+#define LOAD(f) Retro_ReadINT(&ps->f, 1);
+		POKEY_INT_FIELDS(LOAD)
+#undef LOAD
+		Retro_ReadUBYTE((UBYTE *)&ps->ovola, sizeof(qev_t));
+		Retro_ReadUBYTE((UBYTE *)&ps->outvol_all, sizeof(qev_t));
+		Retro_ReadINT(&n, 1);
+		Retro_ReadINT(times, QUEUE_LEN);
+		Retro_ReadUBYTE((UBYTE *)values, sizeof(values));
+
+		if (n < 0 || n >= filter_size)
+			n = 0;
+		for (i = 0; i < n; i++) {
+			ps->qet[i] = times[i];
+			ps->qev[i] = values[i];
+		}
+		ps->qebeg = 0;
+		ps->qeend = n;
+
+		Update_readout_0(ps); Update_readout_1(ps);
+		Update_readout_2(ps); Update_readout_3(ps);
+		Update_event0(ps); Update_event1(ps);
+		Update_event2(ps); Update_event3(ps);
+	}
+}
+#endif /* __LIBRETRO__ */

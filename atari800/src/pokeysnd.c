@@ -1113,3 +1113,20 @@ static void Update_consol_sound_rf(int set)
 }
 #endif /* CONSOLE_SOUND */
 
+#ifdef __LIBRETRO__
+#include "mzpokeysnd.h"
+
+/* Must be saved after the POKEY registers are restored: writing those runs the
+ * synthesizer, and this puts it back where it was. */
+void Retro_POKEYSND_StateSave(void)
+{
+	Retro_MZPOKEYSND_StateSave();
+}
+
+void Retro_POKEYSND_StateRead(void)
+{
+	Retro_MZPOKEYSND_StateRead();
+	prev_update_tick = ANTIC_CPU_CLOCK;
+	POKEYSND_process_buffer_fill = 0;
+}
+#endif /* __LIBRETRO__ */
