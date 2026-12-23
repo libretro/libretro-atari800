@@ -1113,3 +1113,23 @@ static void Update_consol_sound_rf(int set)
 }
 #endif /* CONSOLE_SOUND */
 
+#ifdef __LIBRETRO__
+#include "mzpokeysnd.h"
+
+/* Loaded after the POKEY registers: writing those runs the synthesizer, and
+ * this puts it back where it was.
+ * Only the new engine (mzpokeysnd) has its synthesizer state saved. The
+ * original engine, the default on PS2 (#154), does not, so run-ahead audio
+ * is not fully restored there. */
+void Retro_POKEYSND_StateSave(void)
+{
+	Retro_MZPOKEYSND_StateSave();
+}
+
+void Retro_POKEYSND_StateRead(void)
+{
+	Retro_MZPOKEYSND_StateRead();
+	prev_update_tick = ANTIC_CPU_CLOCK;
+	POKEYSND_process_buffer_fill = 0;
+}
+#endif /* __LIBRETRO__ */

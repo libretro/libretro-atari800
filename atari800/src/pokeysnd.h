@@ -120,4 +120,10 @@ int POKEYSND_UpdateProcessBuffer(void);
 }
 
 #endif
+
+#ifdef __LIBRETRO__
+void Retro_POKEYSND_StateSave(void);
+void Retro_POKEYSND_StateRead(void);
+#endif
+
 #endif /* POKEYSND_H_ */

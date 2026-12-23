@@ -152,72 +152,33 @@ extern unsigned atari_devices[ 4 ];
 
 extern int UI_is_active;
 extern int CURRENT_TV;
-extern int POKEYSND_stereo_enabled;
+#include "pokeysnd.h"
+#include "sound.h"
 
 void retro_sound_update(void)
 {
-   /* Number of samples this frame. Audio is generated at a fixed 44100 Hz
-    * but the frame rate is the (non-integer) Atari FPS, so a fixed
-    * per-frame count drifts against the true rate. Accumulate the
-    * fractional remainder and emit floor() each frame, carrying the rest,
-    * so the long-run output rate is exactly 44100 / fps. */
-   static double sample_accumulator = 0.0;
    static int16_t out[2048 * 2];           /* interleaved L/R, generous */
-   const double fps   = (CURRENT_TV == Atari800_TV_PAL)
-                        ? Atari800_FPS_PAL : Atari800_FPS_NTSC;
-   const double exact = 44100.0 / fps;     /* ~884.86 PAL, ~736.10 NTSC */
-   unsigned channels  = Sound_out.channels ? Sound_out.channels : 1;
+   unsigned channels = POKEYSND_num_pokeys ? POKEYSND_num_pokeys : 1;
    int frames, x;
+   const int16_t *p;
 
-   if (UI_is_active)
+   if (UI_is_active || !Sound_enabled)
       return;
 
-   sample_accumulator += exact;
-   frames = (int)sample_accumulator;       /* whole samples to emit now */
-   sample_accumulator -= frames;
-
+   /* Exactly the samples the emulated frame produced. The count varies by one
+    * from frame to frame and follows the sound engine's saved sample clock. */
+   frames = POKEYSND_UpdateProcessBuffer() / (int)channels;
    if (frames <= 0)
       return;
    if (frames > 2048)
-      frames = 2048;                        /* clamp to buffer */
+      frames = 2048;
 
-   /* Pull `frames` samples (channels interleaved) from the emulator. */
-   Sound_Callback(SNDBUF, (unsigned)frames * channels * 2);
-
+   p = (const int16_t *)POKEYSND_process_buffer;
+   for (x = 0; x < frames; x++)
    {
-      const int16_t *p = (const int16_t *)SNDBUF;
-      if (channels >= 2 && POKEYSND_stereo_enabled)
-      {
-         /* Already interleaved L/R from POKEY stereo. */
-         for (x = 0; x < frames; x++)
-         {
-            out[x * 2]     = p[x * 2];
-            out[x * 2 + 1] = p[x * 2 + 1];
-         }
-      }
-      else if (channels >= 2)
-      {
-         /* Stereo POKEY off: the output is still opened with two channels
-          * (PLATFORM_SoundSetup), so the engine runs two chips, but only the
-          * first one is ever written to and the right channel stays silent.
-          * The one POKEY's channel goes to both sides. */
-         for (x = 0; x < frames; x++)
-         {
-            int16_t s      = p[x * 2];
-            out[x * 2]     = s;
-            out[x * 2 + 1] = s;
-         }
-      }
-      else
-      {
-         /* Mono: duplicate the single channel to both outputs. */
-         for (x = 0; x < frames; x++)
-         {
-            int16_t s      = p[x];
-            out[x * 2]     = s;
-            out[x * 2 + 1] = s;
-         }
-      }
+      /* With Stereo POKEY off only the first chip is written to. */
+      out[x * 2]     = p[x * channels];
+      out[x * 2 + 1] = p[x * channels + (POKEYSND_stereo_enabled && channels >= 2)];
    }
 
    retro_audio_batch_cb(out, (size_t)frames);

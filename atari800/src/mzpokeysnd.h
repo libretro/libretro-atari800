@@ -13,4 +13,9 @@ int MZPOKEYSND_Init(ULONG freq17,
 #endif
                        );
 
+#ifdef __LIBRETRO__
+void Retro_MZPOKEYSND_StateSave(void);
+void Retro_MZPOKEYSND_StateRead(void);
+#endif
+
 #endif /* MZPOKEYSND_H_ */

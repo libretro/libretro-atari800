@@ -30,6 +30,7 @@
 #if defined(__LIBRETRO__)
 #include <libretro.h>
 #include <streams/memory_stream.h>
+#include "pokeysnd.h"
 
 int Retro_SaveState_Size = 0;
 #endif
@@ -77,7 +78,7 @@ int Retro_SaveState_Size = 0;
 #include "xep80.h"
 #endif
 
-#define SAVE_VERSION_NUMBER 11 /* Version 9 adds Atari800_nframes, 10 GTIA_consol_override, 11 the tape's place */
+#define SAVE_VERSION_NUMBER 12 /* Version 9 adds Atari800_nframes, 10 GTIA_consol_override, 11 the tape's place, 12 the sound engine */
 
 #if defined(MEMCOMPR) || defined(LIBATARI800)
 /* libatari800 pretends to care about libz but it doesn't */
@@ -534,6 +535,7 @@ int Retro_SaveAtariState(uint8_t* data, size_t size, UBYTE SaveVerbose)
 	{ int local_xld_enabled = FALSE; Retro_SaveINT(&local_xld_enabled, 1); }
 #endif
 	Retro_CASSETTE_StateSave();
+	Retro_POKEYSND_StateSave();
 
 	memstream_close(state_stream); state_stream = NULL;
 	if (state_stream_error) return FALSE;
@@ -600,6 +602,8 @@ int Retro_ReadAtariState(const uint8_t* data, size_t size)
 	}
 	if (StateVersion >= 11)
 		Retro_CASSETTE_StateRead();
+	if (StateVersion >= 12)
+		Retro_POKEYSND_StateRead();
 
 	memstream_close(state_stream); state_stream = NULL;
 	if (state_stream_error) return FALSE;
