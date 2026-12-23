@@ -64,6 +64,7 @@ extern UBYTE consol_mask;
 
 // retro core option variables
 extern int atari_joyhack;
+extern int dual_stick_threshold;
 extern int keyboard_type;
 extern int pot_analog_deadzone;
 extern int pot_analog_quadratic;
@@ -520,14 +521,14 @@ int Retro_PollEvent()
 
       /* Directions */
 
-      if (ar[0][1] <= JOYRANGE_UP_VALUE)
+      if (ar[0][1] <= -dual_stick_threshold)
          MXjoy[1] |= 0x01;
-      else if (ar[0][1] >= JOYRANGE_DOWN_VALUE)
+      else if (ar[0][1] >= dual_stick_threshold - 1)
          MXjoy[1] |= 0x02;
 
-      if (ar[0][0] <= JOYRANGE_LEFT_VALUE)
+      if (ar[0][0] <= -dual_stick_threshold)
          MXjoy[1] |= 0x04;
-      else if (ar[0][0] >= JOYRANGE_RIGHT_VALUE)
+      else if (ar[0][0] >= dual_stick_threshold - 1)
          MXjoy[1] |= 0x08;
    }
    else if (atari_joyhack == 2 && !paddle_mode) //hack for Joy 1 / 2 swap.
