@@ -797,6 +797,24 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "none"
    },
    {
+      "atari800_dual_stick_threshold",
+      "Dual Stick Threshold",
+      NULL,
+      "How far the right stick must move along an axis to count in 'Dual Stick' mode. With a round stick held fully over, 50% gives narrow diagonals and 38% gives all eight directions about equal room. Lower values widen the diagonals and react sooner, but are more sensitive to stick drift.",
+      NULL,
+      "input",
+      {
+         { "25", "25%" },
+         { "30", "30%" },
+         { "38", "38% (even 8-way)" },
+         { "45", "45%" },
+         { "50", "50%" },
+         { "60", "60%" },
+         { NULL, NULL },
+      },
+      "50"
+   },
+   {
       "paddle_active",
       "Activate Paddle Mode",
       NULL,
