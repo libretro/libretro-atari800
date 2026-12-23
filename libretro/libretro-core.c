@@ -160,6 +160,7 @@ int autorunCartridge = NO_CART;
 int autorun5200CartType = 0;    /* atari800 CARTRIDGE_* type when autorunCartridge == A5200_CART */
 int autorun800CartType = 0;     /* atari800 CARTRIDGE_* type when autorunCartridge == A800_CART */
 int atari_joyhack = 0;
+int dual_stick_threshold = 16384;  /* right stick travel, per axis, that counts as a direction in Dual Stick */
 int paddle_mode = 0;
 int paddle_speed = 3;
 int atarixegs_keyboard_detached = 0;
@@ -836,6 +837,17 @@ static void update_variables(void)
     /* Other unknown extensions - priority is Atari 8bit computer*/
     else
         autorunCartridge = A800_CART;
+
+    var.key = "atari800_dual_stick_threshold";
+    var.value = NULL;
+    dual_stick_threshold = 16384;
+
+    if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
+    {
+        unsigned percent = string_to_unsigned(var.value);
+        if (percent > 0 && percent <= 100)
+            dual_stick_threshold = (int)(32768 * percent / 100);
+    }
 
     /* Controller Hack for Dual Stick, Swap Ports or Joy 2B+*/
     var.key = "atari800_opt2";
