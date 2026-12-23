@@ -66,6 +66,7 @@ extern UBYTE consol_mask;
 extern int atari_joyhack;
 extern int keyboard_type;
 extern int pot_analog_deadzone;
+extern int pot_analog_quadratic;
 extern int paddle_mode;
 extern int paddle_speed;
 
@@ -434,11 +435,16 @@ int Atari_POT(int input)
     if ((pval > -pot_analog_deadzone) && (pval < pot_analog_deadzone))
         return INPUT_joy_5200_center;
 
-   /* Convert to amplitude */
+    /* Convert to amplitude */
     float amplitude = (float)((pval > pot_analog_deadzone) ?
         (pval - pot_analog_deadzone) :
         (pval + pot_analog_deadzone)) /
         (float)(LIBRETRO_ANALOG_RANGE - pot_analog_deadzone);
+
+    /* Quadratic response: finer control near the centre, same full range.
+     * 5200 only, as paddles in computer mode are read through here too. */
+    if (pot_analog_quadratic && Atari800_machine_type == Atari800_MACHINE_5200)
+        amplitude *= (amplitude < 0.0f) ? -amplitude : amplitude; 
 
     /* Map to Atari 5200 values */
     if (amplitude >= 0.0f)

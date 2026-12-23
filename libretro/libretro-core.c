@@ -191,6 +191,7 @@ extern int INPUT_digital_5200_center;
 extern int INPUT_digital_5200_max;
 
 int pot_analog_deadzone = (int)(0.15f * (float)LIBRETRO_ANALOG_RANGE);
+int pot_analog_quadratic = 0;
 
 int RETROJOY = 0, RETROPT0 = 0, RETROSTATUS = 0, RETRODRVTYPE = 0;
 int retrojoy_init = 0, retro_ui_finalized = 0;
@@ -1602,6 +1603,14 @@ static void update_variables(void)
             (unsigned int)(((float)(JOY_5200_MAX - JOY_5200_CENTER) *
                 range) + 0.5f);
     }
+
+    /* Analog Joystick Response */
+    var.key = "pot_analog_response";
+    var.value = NULL;
+    pot_analog_quadratic = 0;
+
+    if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
+        pot_analog_quadratic = string_is_equal(var.value, "quadratic");
 
     /* Analog Joystick Deadzone */
     var.key = "pot_analog_deadzone";

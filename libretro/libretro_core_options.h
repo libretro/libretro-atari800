@@ -896,6 +896,20 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "100"
    },
    {
+      "pot_analog_response",
+      "Analog Joystick Response",
+      NULL,
+      "How the emulated 5200 joystick follows the left analog stick. 'Linear': in proportion to stick movement. 'Quadratic': finer control for small movements, with the same full range.",
+      NULL,
+      "input",
+      {
+         { "linear",    "Linear" },
+         { "quadratic", "Quadratic" },
+         { NULL, NULL },
+      },
+      "linear"
+   },
+   {
       "pot_analog_deadzone",
       "Analog Joystick Deadzone",
       NULL,
