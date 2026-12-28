@@ -966,7 +966,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "atari800_vkbd_enabled",
       "Virtual keyboard",
       NULL,
-      "Show or hide the on-screen virtual keyboard overlay. It can also be toggled in-game with the mapped controller button (L3 for the Atari joystick, R3 for the 5200). To toggle it with a keyboard key, bind that key to the 'L3' RetroPad button in Settings > Input > Port 1 Controls.",
+      "Show or hide the on-screen virtual keyboard overlay. It can also be toggled in-game with the mapped controller button (L3 for the Atari joystick, R3 for the 5200). To toggle it with a keyboard key, bind that key to the 'L3' RetroPad button in Settings > Input > Port 1 Controls. The Atari 5200 shows its numeric keypad and a Reset key instead of the full keyboard.",
       NULL,
       "input",
       {

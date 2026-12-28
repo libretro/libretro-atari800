@@ -262,10 +262,10 @@ void retro_virtualkb(void)
          vkx += 1;
       }
 
-      if(vkx<0)vkx=NPLGN-1;
-      if(vkx>NPLGN-1)vkx=0;
-      if(vky<0)vky=NLIGN-1;
-      if(vky>NLIGN-1)vky=0;
+      if(vkx<0)vkx=vkbd_columns()-1;
+      if(vkx>vkbd_columns()-1)vkx=0;
+      if(vky<0)vky=vkbd_rows()-1;
+      if(vky>vkbd_rows()-1)vky=0;
 
       virtual_kdb(( char *)Retro_Screen,vkx,vky);
 
