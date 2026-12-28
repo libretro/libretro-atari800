@@ -28,4 +28,9 @@ extern int BINLOAD_pause_loading;
 #define BINLOAD_LOADING_BASIC_RUN                7
 int BINLOAD_LoaderStart(UBYTE *buffer);
 
+#ifdef __LIBRETRO__
+void Retro_BINLOAD_StateSave(void);
+void Retro_BINLOAD_StateRead(void);
+#endif
+
 #endif /* BINLOAD_H_ */

@@ -24,6 +24,7 @@
 
 #include "config.h"
 #include <stdio.h>
+#include <string.h>
 
 #include "atari.h"
 #include "binload.h"
@@ -33,6 +34,9 @@
 #include "log.h"
 #include "memory.h"
 #include "sio.h"
+#ifdef __LIBRETRO__
+#include "statesav.h"
+#endif
 
 int BINLOAD_start_binloading = FALSE;
 int BINLOAD_loading_basic = 0;
@@ -52,6 +56,25 @@ static int init2e3 = FALSE;
 /* Indicates that we are currently not during loading of a segment. */
 static int segfinished = TRUE;
 int BINLOAD_pause_loading;
+
+#ifdef __LIBRETRO__
+/* The file BINLOAD_Loader() opened, so that a save state can reopen it. */
+static char loader_filename[FILENAME_MAX];
+static FILE *loader_file = NULL;
+/* Where loader_cont was last hooked. It moves with the stack pointer. */
+static UWORD loader_hook = 0;
+#endif
+
+static void loader_cont(void);
+
+/* Arrange for loader_cont to be called when the CPU reaches address. */
+static void hook_loader(UWORD address)
+{
+#ifdef __LIBRETRO__
+	loader_hook = address;
+#endif
+	ESC_Add(address, ESC_BINLOADER_CONT, loader_cont);
+}
 
 /* Read a word from file */
 static int read_word(void)
@@ -114,7 +137,7 @@ static void loader_cont(void)
 				instr_elapsed++;
 				if ((instr_elapsed < 300) || BINLOAD_pause_loading) {
 					CPU_regS--;
-					ESC_Add((UWORD) (0x100 + CPU_regS), ESC_BINLOADER_CONT, loader_cont);
+					hook_loader((UWORD) (0x100 + CPU_regS));
 					CPU_regS--;
 					CPU_regPC = CPU_regS + 1 + 0x100;
 					BINLOAD_wait_active = TRUE;
@@ -144,7 +167,7 @@ static void loader_cont(void)
 	} while (MEMORY_dGetByte(0x2e3) == 0xd7);
 
 	CPU_regS--;
-	ESC_Add((UWORD) (0x100 + CPU_regS), ESC_BINLOADER_CONT, loader_cont);
+	hook_loader((UWORD) (0x100 + CPU_regS));
 	CPU_regS--;
 	MEMORY_dPutByte(0x0100 + CPU_regS--, 0x01);	/* high */
 	MEMORY_dPutByte(0x0100 + CPU_regS, CPU_regS + 1);	/* low */
@@ -167,7 +190,7 @@ int BINLOAD_LoaderStart(UBYTE *buffer)
 	buffer[5] = 0xe4;
 	buffer[6] = 0xf2;	/* ESC */
 	buffer[7] = ESC_BINLOADER_CONT;
-	ESC_Add(0x706, ESC_BINLOADER_CONT, loader_cont);
+	hook_loader(0x706);
 	BINLOAD_wait_active = FALSE;
 	init2e3 = TRUE;
 	segfinished = TRUE;
@@ -191,6 +214,11 @@ int BINLOAD_Loader(const char *filename)
 		return FALSE;
 	}
 	BINLOAD_bin_file = fopen(filename, "rb");
+#ifdef __LIBRETRO__
+	loader_file = BINLOAD_bin_file;
+	loader_hook = 0;
+	strncpy(loader_filename, filename, sizeof(loader_filename) - 1);
+#endif
 	if (BINLOAD_bin_file == NULL) {	/* open */
 		Log_print("binload: can't open \"%s\"", filename);
 		return FALSE;
@@ -222,3 +250,66 @@ int BINLOAD_Loader(const char *filename)
 	Log_print("binload: \"%s\" not recognized as a DOS or BASIC program", filename);
 	return FALSE;
 }
+
+#ifdef __LIBRETRO__
+/* The XEX loader reads its file as the emulated machine asks for it, so its
+ * progress through the file is part of the machine state. All fields have a
+ * fixed size, so the state size does not change as loading goes on. */
+void Retro_BINLOAD_StateSave(void)
+{
+	/* 0: no file open, 1: the XEX loader's file, 2: a file opened through the
+	   H: device, which is left alone. */
+	int open_file = BINLOAD_bin_file == NULL ? 0 : BINLOAD_bin_file == loader_file ? 1 : 2;
+	int offset = open_file == 1 ? (int) ftell(BINLOAD_bin_file) : 0;
+	int elapsed = (int) instr_elapsed;
+
+	Retro_SaveINT(&open_file, 1);
+	Retro_SaveINT(&offset, 1);
+	Retro_SaveINT(&BINLOAD_start_binloading, 1);
+	Retro_SaveINT(&BINLOAD_loading_basic, 1);
+	Retro_SaveINT(&BINLOAD_wait_active, 1);
+	Retro_SaveINT(&BINLOAD_pause_loading, 1);
+	Retro_SaveINT(&init2e3, 1);
+	Retro_SaveINT(&segfinished, 1);
+	Retro_SaveINT(&elapsed, 1);
+	Retro_SaveUWORD(&from, 1);
+	Retro_SaveUWORD(&to, 1);
+	Retro_SaveUWORD(&loader_hook, 1);
+}
+
+void Retro_BINLOAD_StateRead(void)
+{
+	int open_file = 2, offset = 0, elapsed = 0;
+
+	Retro_ReadINT(&open_file, 1);
+	Retro_ReadINT(&offset, 1);
+	Retro_ReadINT(&BINLOAD_start_binloading, 1);
+	Retro_ReadINT(&BINLOAD_loading_basic, 1);
+	Retro_ReadINT(&BINLOAD_wait_active, 1);
+	Retro_ReadINT(&BINLOAD_pause_loading, 1);
+	Retro_ReadINT(&init2e3, 1);
+	Retro_ReadINT(&segfinished, 1);
+	Retro_ReadINT(&elapsed, 1);
+	Retro_ReadUWORD(&from, 1);
+	Retro_ReadUWORD(&to, 1);
+	Retro_ReadUWORD(&loader_hook, 1);
+	instr_elapsed = (unsigned int) elapsed;
+
+	if (loader_hook != 0)
+		ESC_Register(loader_hook, ESC_BINLOADER_CONT, loader_cont);
+
+	if (open_file == 0) {
+		if (BINLOAD_bin_file != NULL) {
+			fclose(BINLOAD_bin_file);
+			BINLOAD_bin_file = NULL;
+		}
+	}
+	else if (open_file == 1) {
+		/* It may have been read to the end and closed since the save. */
+		if (BINLOAD_bin_file == NULL)
+			BINLOAD_bin_file = loader_file = fopen(loader_filename, "rb");
+		if (BINLOAD_bin_file != NULL)
+			fseek(BINLOAD_bin_file, offset, SEEK_SET);
+	}
+}
+#endif /* __LIBRETRO__ */

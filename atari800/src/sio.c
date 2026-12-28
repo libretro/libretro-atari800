@@ -2016,3 +2016,37 @@ void Retro_SIO_StateRead(void)
 	}
 }
 #endif /* __LIBRETRO__ */
+
+#ifdef __LIBRETRO__
+/* A disk operation can span frames. Sector transfers over the serial port are
+ * at most 256 bytes plus framing, so the start of DataBuffer is enough. */
+#define STATE_BUFFER_LEN 1024
+
+void Retro_SIO_TransferStateSave(void)
+{
+#ifndef NO_SECTOR_DELAY
+	Retro_SaveINT(&delay_counter, 1);
+	Retro_SaveINT(&last_ypos, 1);
+#endif
+	Retro_SaveUBYTE(CommandFrame, sizeof(CommandFrame));
+	Retro_SaveINT(&CommandIndex, 1);
+	Retro_SaveINT(&DataIndex, 1);
+	Retro_SaveINT(&TransferStatus, 1);
+	Retro_SaveINT(&ExpectedBytes, 1);
+	Retro_SaveUBYTE(DataBuffer, STATE_BUFFER_LEN);
+}
+
+void Retro_SIO_TransferStateRead(void)
+{
+#ifndef NO_SECTOR_DELAY
+	Retro_ReadINT(&delay_counter, 1);
+	Retro_ReadINT(&last_ypos, 1);
+#endif
+	Retro_ReadUBYTE(CommandFrame, sizeof(CommandFrame));
+	Retro_ReadINT(&CommandIndex, 1);
+	Retro_ReadINT(&DataIndex, 1);
+	Retro_ReadINT(&TransferStatus, 1);
+	Retro_ReadINT(&ExpectedBytes, 1);
+	Retro_ReadUBYTE(DataBuffer, STATE_BUFFER_LEN);
+}
+#endif /* __LIBRETRO__ */
