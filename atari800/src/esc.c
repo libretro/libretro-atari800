@@ -129,6 +129,12 @@ void ESC_AddEscRts2(UWORD address, UBYTE esc_code, ESC_FunctionType function)
 	MEMORY_dPutByte(address + 1, esc_code);	/* ESC CODE */
 }
 
+void ESC_Register(UWORD address, UBYTE esc_code, ESC_FunctionType function)
+{
+	esc_address[esc_code] = address;
+	esc_function[esc_code] = function;
+}
+
 void ESC_Remove(UBYTE esc_code)
 {
 	esc_function[esc_code] = NULL;

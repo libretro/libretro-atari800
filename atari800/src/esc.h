@@ -90,6 +90,10 @@ void ESC_AddEscRts2(UWORD address, UBYTE esc_code, ESC_FunctionType function);
 /* Unregisters an escape sequence. You must cleanup the Atari memory yourself. */
 void ESC_Remove(UBYTE esc_code);
 
+/* Registers a patch without writing it to Atari memory, for when memory has
+   already been restored from a save state. */
+void ESC_Register(UWORD address, UBYTE esc_code, ESC_FunctionType function);
+
 /* Handles an escape sequence. */
 void ESC_Run(UBYTE esc_code);
 

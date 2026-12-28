@@ -31,6 +31,7 @@
 #include <libretro.h>
 #include <streams/memory_stream.h>
 #include "pokeysnd.h"
+#include "binload.h"
 
 int Retro_SaveState_Size = 0;
 #endif
@@ -78,7 +79,7 @@ int Retro_SaveState_Size = 0;
 #include "xep80.h"
 #endif
 
-#define SAVE_VERSION_NUMBER 12 /* Version 9 adds Atari800_nframes, 10 GTIA_consol_override, 11 the tape's place, 12 the sound engine */
+#define SAVE_VERSION_NUMBER 13 /* Version 9 adds Atari800_nframes, 10 GTIA_consol_override, 11 the tape's place, 12 the sound engine, 13 the XEX loader and disk transfers */
 
 #if defined(MEMCOMPR) || defined(LIBATARI800)
 /* libatari800 pretends to care about libz but it doesn't */
@@ -535,6 +536,14 @@ int Retro_SaveAtariState(uint8_t* data, size_t size, UBYTE SaveVerbose)
 	{ int local_xld_enabled = FALSE; Retro_SaveINT(&local_xld_enabled, 1); }
 #endif
 	Retro_CASSETTE_StateSave();
+	Retro_BINLOAD_StateSave();
+	Retro_SIO_TransferStateSave();
+	{
+		UWORD clock[2];
+		clock[0] = ANTIC_screenline_cpu_clock & 0xffff;
+		clock[1] = ANTIC_screenline_cpu_clock >> 16;
+		Retro_SaveUWORD(clock, 2);
+	}
 	Retro_POKEYSND_StateSave();
 
 	memstream_close(state_stream); state_stream = NULL;
@@ -602,6 +611,13 @@ int Retro_ReadAtariState(const uint8_t* data, size_t size)
 	}
 	if (StateVersion >= 11)
 		Retro_CASSETTE_StateRead();
+	if (StateVersion >= 13) {
+		UWORD clock[2] = { 0, 0 };
+		Retro_BINLOAD_StateRead();
+		Retro_SIO_TransferStateRead();
+		Retro_ReadUWORD(clock, 2);
+		ANTIC_screenline_cpu_clock = clock[0] | ((unsigned int) clock[1] << 16);
+	}
 	if (StateVersion >= 12)
 		Retro_POKEYSND_StateRead();
 

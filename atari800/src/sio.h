@@ -40,6 +40,11 @@ void NetSIO_PutByte(int byte);
 #endif /* NETSIO */
 void SIO_PutByte(int byte);
 int SIO_GetByte(void);
+#ifdef __LIBRETRO__
+void Retro_SIO_TransferStateSave(void);
+void Retro_SIO_TransferStateRead(void);
+#endif
+
 int SIO_Initialise(int *argc, char *argv[]);
 void SIO_Exit(void);
 
