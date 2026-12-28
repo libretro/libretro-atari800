@@ -53,6 +53,7 @@ static int ntsc_artif_new = 0;
 
 #define ATARI_JOYPAD_BUTTONS 16
 #define ATARI_NUMBER_JOYSTICKS 4
+#define ATARI_ANALOG_AXES 4
 
 #define RETRO_DEVICE_ATARI_KEYBOARD RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_KEYBOARD, 0)
 #define RETRO_DEVICE_ATARI_JOYSTICK RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_JOYPAD, 1)
@@ -146,8 +147,8 @@ static void a5200_key_from_option(unsigned b, const char *v)
       }
 }
 
-/* Dynamic inputdescripter */
-static struct retro_input_descriptor inputDescriptors_dyna[(ATARI_JOYPAD_BUTTONS * ATARI_NUMBER_JOYSTICKS) + 1];
+/* Dynamic input descriptor: per port, the buttons plus two axes on each analog stick */
+static struct retro_input_descriptor inputDescriptors_dyna[((ATARI_JOYPAD_BUTTONS + ATARI_ANALOG_AXES) * ATARI_NUMBER_JOYSTICKS) + 1];
 
 unsigned atari_devices[4];
 
@@ -194,7 +195,7 @@ int pot_analog_deadzone = (int)(0.15f * (float)LIBRETRO_ANALOG_RANGE);
 int pot_analog_quadratic = 0;
 
 int RETROJOY = 0, RETROPT0 = 0, RETROSTATUS = 0, RETRODRVTYPE = 0;
-int retrojoy_init = 0, retro_ui_finalized = 0;
+int retro_ui_finalized = 0;
 int retro_sound_finalized = 0;
 
 int libretro_runloop_active = 0;
@@ -236,8 +237,55 @@ static retro_environment_t environ_cb;
 
 bool libretro_supports_bitmasks = false;
 
-/* Rebuild the descriptor list from the device currently selected on each port
-   and hand it to the frontend. */
+/* Label one axis of an analog stick on one port */
+static void add_analog_descriptor(unsigned *n, unsigned port, unsigned index, unsigned id, const char *label)
+{
+    struct retro_input_descriptor *d = &inputDescriptors_dyna[(*n)++];
+
+    d->port        = port;
+    d->device      = RETRO_DEVICE_ANALOG;
+    d->index       = index;
+    d->id          = id;
+    d->description = label;
+}
+
+/* Analog sticks are only labelled where core-mapper.c reads them, which depends on the machine and core options rather than the port's device. */
+static void add_analog_descriptors(unsigned *n, unsigned port)
+{
+    const char *x = NULL;
+    const char *y = NULL;
+
+    if (Atari800_machine_type == Atari800_MACHINE_5200)
+    {
+        /* Swap Ports leaves the sticks on ports 3 and 4 unread */
+        if (atari_joyhack != 2 || port < 2)
+        {
+            x = "Joystick X (Analog)";
+            y = "Joystick Y (Analog)";
+        }
+    }
+    else if (paddle_mode)
+        x = "Paddle (Analog)";
+    else if (atari_joyhack == 2 && port == 0)
+    {
+        x = "Joystick 2 X (Analog)";
+        y = "Joystick 2 Y (Analog)";
+    }
+
+    if (x)
+        add_analog_descriptor(n, port, RETRO_DEVICE_INDEX_ANALOG_LEFT, RETRO_DEVICE_ID_ANALOG_X, x);
+    if (y)
+        add_analog_descriptor(n, port, RETRO_DEVICE_INDEX_ANALOG_LEFT, RETRO_DEVICE_ID_ANALOG_Y, y);
+
+    /* Dual Stick: the first controller's right stick is the second joystick */
+    if (atari_joyhack == 1 && !paddle_mode && port == 0)
+    {
+        add_analog_descriptor(n, port, RETRO_DEVICE_INDEX_ANALOG_RIGHT, RETRO_DEVICE_ID_ANALOG_X, "Joystick 2 X (Analog)");
+        add_analog_descriptor(n, port, RETRO_DEVICE_INDEX_ANALOG_RIGHT, RETRO_DEVICE_ID_ANALOG_Y, "Joystick 2 Y (Analog)");
+    }
+}
+
+/* Rebuild the descriptor list from the device currently selected on each port, the machine and the controller options, and hand it to the frontend. */
 static void update_input_descriptors(void)
 {
     unsigned port, i, n = 0;
@@ -265,6 +313,7 @@ static void update_input_descriptors(void)
                         inputDescriptors_dyna[n].description = a5200_btn_label[b];
             }
         }
+        add_analog_descriptors(&n, port);
     }
 
     memset(&inputDescriptors_dyna[n], 0, sizeof(inputDescriptors_dyna[n]));
@@ -725,8 +774,6 @@ static void update_variables(void)
         if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
             a5200_key_from_option(kb, var.value);
     }
-    if (retrojoy_init)
-        update_input_descriptors();
 
     /* Stereo POKEY user option. Stock Atari 800/XL/XE has a single POKEY chip,
        so default is mono -- most authentic and most compatible (Bounty Bob,
@@ -1641,6 +1688,9 @@ static void update_variables(void)
             last_vkbd_enabled = vkbd_enabled;
         }
     }
+
+    /* Update the input descriptors last, as the labels follow the machine and controller options */
+    update_input_descriptors();
 }
 
 /* Performs the one-time emulator initialisation (pre_main -> skel_main ->
