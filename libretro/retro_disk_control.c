@@ -20,7 +20,7 @@
 #include "libretro.h"
 #include "retro_disk_control.h"
 #include "retro_strings.h"
-#include "retro_utils.h"
+#include "retro_files.h"
 #include "retro_vfs.h"
 #include "file/file_path.h"
 
@@ -66,6 +66,16 @@ static char* dirname_int(const char* filename)
 
 	// Not found
 	return NULL;
+}
+
+/* basedir + separator + filename, in a new allocation the caller frees */
+static char* path_join_dup(const char* basedir, const char* filename)
+{
+	size_t len = strlen(basedir) + strlen(RETRO_PATH_SEPARATOR) + strlen(filename) + 1;
+	char* out = (char*)malloc(len);
+	if (out)
+		snprintf(out, len, "%s%s%s", basedir, RETRO_PATH_SEPARATOR, filename);
+	return out;
 }
 
 static char* m3u_search_file(const char* basedir, const char* dskName)

@@ -1,5 +1,5 @@
 #include "retro_vfs.h"
-#include "retro_utils.h"
+#include <sys/stat.h>
 
 struct retro_file
 {
@@ -193,6 +193,7 @@ bool retro_vfs_exists(const char *path)
       return (ret & RETRO_VFS_STAT_IS_VALID) != 0;
    }
 
-   /* no VFS stat callback, use the existing stdio/stat check. */
-   return file_exists(path);
+   /* no VFS stat callback: stat the path */
+   struct stat st;
+   return stat(path, &st) == 0;
 }
